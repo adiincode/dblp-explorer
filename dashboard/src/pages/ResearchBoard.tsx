@@ -23,7 +23,7 @@ export default function ResearchBoard() {
   return (
     <>
       <PageHeader title="Research board" note="Records you saved. They are kept until you close this browser tab.">
-        {items.length > 0 && <button type="button" onClick={clearBoard}>Clear board</button>}
+        {items.length > 0 && <button type="button" onClick={() => downloadCsv(items)}>Download CSV</button>}{items.length > 0 && <button type="button" onClick={clearBoard}>Clear board</button>}
       </PageHeader>
       {!items.length && (
         <Empty>
@@ -48,3 +48,29 @@ export default function ResearchBoard() {
     </>
   )
 }
+function csvCell(value: string | undefined) {
+  const text = value ?? ''
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+function downloadCsv(items: BoardItem[]) {
+  const rows: (string | undefined)[][] = [
+    ['type', 'title', 'subtitle', 'record_type', 'href', 'added_at'],
+    ...items.map((item) => [
+      item.type,
+      item.title,
+      item.subtitle,
+      item.recordType,
+      item.href,
+      new Date(item.addedAt).toISOString(),
+    ]),
+  ]
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'research-board.csv'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
