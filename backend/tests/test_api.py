@@ -455,7 +455,20 @@ class IntelligenceAPI(TestCase):
                     '/api/search?q=Learning', '/api/data-quality'):
             with self.subTest(url=url):
                 self.assertEqual(self._keys(self.get(url)) & self.INVENTED_FIELDS, set())
+    
+    def test_publications_search_accepts_years_outside_1900_to_2030(self):
+        # Regression test for #17: years outside 1900-2030 must not return 422.
+        future = self.get('/api/publications/search?end_year=2050')
+        self.assertEqual(future['total'], 8)
+        self.assertEqual(len(future['items']), 8)
+        empty_future = self.get('/api/publications/search?start_year=2050')
+        self.assertEqual(empty_future['total'], 0)
+        self.assertEqual(empty_future['items'], [])
+        empty_past = self.get('/api/publications/search?end_year=1850')
+        self.assertEqual(empty_past['total'], 0)
+        self.assertEqual(empty_past['items'], [])
 
+    
     def test_endpoints_built_on_invented_data_are_gone(self):
         paths = app.openapi()['paths']
         for prefix in ('/api/institutions', '/api/forecast', '/api/benchmark', '/api/knowledge-graph',
